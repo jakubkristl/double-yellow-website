@@ -6,6 +6,7 @@ import type { Route } from "next";
 import { BOOKING_FACILITY_ORIGIN } from "@/lib/booking";
 import {
   parseBookingGoodBookingCreated,
+  pushGtmEvent,
   trackMetaBookingSchedule,
 } from "@/lib/tracking";
 
@@ -67,14 +68,16 @@ export default function BookingEmbedConversionBridge({
       }
 
       window.dataLayer = window.dataLayer || [];
-      window.dataLayer.push({
+      const bookingComplete = {
         event: "booking_complete",
         booking_id: id,
         transaction_id: id,
         value: 1.0,
         currency: "EUR",
         source: "booking_embed_bridge",
-      });
+      };
+      window.dataLayer.push(bookingComplete);
+      pushGtmEvent(bookingComplete);
 
       trackMetaBookingSchedule(id);
 

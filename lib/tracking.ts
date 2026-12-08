@@ -1,5 +1,15 @@
 export const GA_MEASUREMENT_ID = "G-BQWPYFTG6V";
 export const ADS_ID = "AW-17840430561";
+/** Owner's Google Tag Manager container. Loaded on every page from GoogleTracking. */
+export const GTM_ID = "GTM-T7KDHVST";
+/**
+ * Tag types in the published GTM-T7KDHVST container that configure the same
+ * GA4 and Google Ads IDs as the direct gtag.js setup. Blocking these stops
+ * GTM from sending a second page view. Other container tags still run.
+ * googtag = Google tag G-BQWPYFTG6V, dest_aw = Ads destination AW-17840430561,
+ * rep = that destination's remote config (the page-view conversion rules).
+ */
+export const GTM_DUPLICATE_TAG_TYPES = ["googtag", "dest_aw", "rep"] as const;
 /** Double Yellow Meta (Facebook) Pixel — Events Manager dataset. */
 export const META_PIXEL_ID = "802605438807678";
 
@@ -34,6 +44,8 @@ type FbqFunction = ((...args: unknown[]) => void) & {
 declare global {
   interface Window {
     dataLayer: unknown[];
+    /** GTM's own queue. Kept off `dataLayer` so the container does not take over gtag.js. */
+    gtmDataLayer?: unknown[];
     gtag?: (...args: unknown[]) => void;
     gtag_report_booking_complete?: (bookingId?: string) => boolean;
     fbq?: FbqFunction;
@@ -98,6 +110,31 @@ export function applyGoogleConsent(prefs: CookieConsentPreferences) {
     ad_personalization: ads,
   });
   gtag("set", "ads_data_redaction", ads !== "granted");
+
+  const pushGtmCommand = (...args: unknown[]) => {
+    if (!window.gtmDataLayer) {
+      return;
+    }
+    // GTM treats an Arguments object, or any object with `callee`, as a gtag command.
+    const command = Object.assign([...args], { callee: pushGtmCommand });
+    window.gtmDataLayer.push(command);
+  };
+  pushGtmCommand("consent", "update", {
+    analytics_storage: analytics,
+    ad_storage: ads,
+    ad_user_data: ads,
+    ad_personalization: ads,
+  });
+  pushGtmCommand("set", "ads_data_redaction", ads !== "granted");
+}
+
+/** Copy a plain event onto GTM's queue so container triggers can hear it. */
+export function pushGtmEvent(payload: Record<string, unknown>) {
+  if (typeof window === "undefined") {
+    return;
+  }
+  window.gtmDataLayer = window.gtmDataLayer || [];
+  window.gtmDataLayer.push(payload);
 }
 
 function ensureMetaPixelStub() {
@@ -211,10 +248,12 @@ export function trackLeadConversion(source: string) {
   }
 
   window.dataLayer = window.dataLayer || [];
-  window.dataLayer.push({
+  const lead = {
     event: "generate_lead",
     lead_source: source,
-  });
+  };
+  window.dataLayer.push(lead);
+  pushGtmEvent(lead);
 
   if (typeof window.gtag === "function") {
     window.gtag("event", "generate_lead", {
