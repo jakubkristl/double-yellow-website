@@ -32,9 +32,9 @@ function incoming(body, headers = {}) {
   });
 }
 
-const purchase = {
-  eventName: "Purchase",
-  eventId: "purchase:48213",
+const schedule = {
+  eventName: "Schedule",
+  eventId: "schedule:48213",
   eventSourceUrl: PAGE,
   marketingConsent: true,
   email: "  Test@Example.com ",
@@ -52,7 +52,7 @@ const purchase = {
 
 async function posted(overrides = {}, headers = {}, env = {}) {
   const calls = [];
-  const response = await handleMetaCapiRequest(incoming(overrides.body ?? purchase, headers), {
+  const response = await handleMetaCapiRequest(incoming(overrides.body ?? schedule, headers), {
     now: () => NOW,
     env: {
       accessToken: TOKEN,
@@ -78,16 +78,15 @@ test("pixel id in the browser and the Conversions API URL are the same dataset",
 });
 
 test("booking pixel call and server event share event name and event id", () => {
-  const eventId = bookingMetaEventId("Purchase", "48213");
+  const eventId = bookingMetaEventId("48213");
   const args = metaPixelArguments(
-    "Purchase",
+    "Schedule",
     { value: 1, currency: "EUR", order_id: "48213", content_name: "Court booking" },
     eventId,
   );
-  assert.equal(eventId, "purchase:48213");
-  assert.equal(bookingMetaEventId("Schedule", "48213"), "schedule:48213");
+  assert.equal(eventId, "schedule:48213");
   assert.deepEqual(args[0], "track");
-  assert.equal(args[1], "Purchase");
+  assert.equal(args[1], "Schedule");
   assert.equal(args[3].eventID, eventId);
   assert.notEqual(args[2].eventID, eventId);
 });
@@ -108,9 +107,9 @@ test("email and phone are normalized before SHA-256", async () => {
   assert.equal(await hashMetaPhone("123"), undefined);
 });
 
-test("a consented Purchase is sent once with match data and the token stays off the response", async () => {
+test("a consented Schedule is sent once with match data and the token stays off the response", async () => {
   const { response, calls, json } = await posted({
-    body: purchase,
+    body: schedule,
   }, {}, { testEventCode: "TEST12345" });
 
   assert.equal(response.status, 200);
@@ -125,15 +124,15 @@ test("a consented Purchase is sent once with match data and the token stays off 
   assert.equal(body.test_event_code, "TEST12345");
   assert.equal(body.data.length, 1);
   const event = body.data[0];
-  assert.equal(event.event_name, "Purchase");
-  assert.equal(event.event_id, "purchase:48213");
+  assert.equal(event.event_name, "Schedule");
+  assert.equal(event.event_id, "schedule:48213");
   assert.equal(event.action_source, "website");
   assert.equal(event.event_source_url, PAGE);
   assert.equal(event.event_time, 1700000000);
   assert.equal(event.user_data.client_ip_address, "203.0.113.8");
   assert.equal(event.user_data.client_user_agent, "Mozilla/5.0 MetaCapiTest");
-  assert.equal(event.user_data.fbp, purchase.fbp);
-  assert.equal(event.user_data.fbc, purchase.fbc);
+  assert.equal(event.user_data.fbp, schedule.fbp);
+  assert.equal(event.user_data.fbc, schedule.fbc);
   assert.equal(
     event.user_data.em,
     "973dfe463ec85785f5f95af5ba3906eedb2d931c24e69824a89ea65dba4e813b",
@@ -154,7 +153,7 @@ test("a consented Purchase is sent once with match data and the token stays off 
 
 test("Cloudflare client IP wins over a forwarded-for address", async () => {
   const { calls } = await posted({
-    body: purchase,
+    body: schedule,
   }, {
     "cf-connecting-ip": "2001:db8::8",
     "x-forwarded-for": "198.51.100.4, 10.0.0.1",
@@ -164,11 +163,11 @@ test("Cloudflare client IP wins over a forwarded-for address", async () => {
 });
 
 test("missing token, missing consent, and a foreign origin do not call Meta", async () => {
-  const quiet = await posted({ body: purchase }, {}, { accessToken: "  " });
+  const quiet = await posted({ body: schedule }, {}, { accessToken: "  " });
   assert.deepEqual(quiet.json, { ok: true, sent: false });
   assert.equal(quiet.calls.length, 0);
 
-  const denied = await posted({ body: { ...purchase, marketingConsent: false } });
+  const denied = await posted({ body: { ...schedule, marketingConsent: false } });
   assert.equal(denied.response.status, 400);
   assert.equal(denied.json.error, "consent_required");
   assert.equal(denied.calls.length, 0);
@@ -177,9 +176,14 @@ test("missing token, missing consent, and a foreign origin do not call Meta", as
   assert.equal(foreign.response.status, 403);
   assert.equal(foreign.calls.length, 0);
 
-  const otherEvent = await posted({ body: { ...purchase, eventName: "AddToCart" } });
+  const otherEvent = await posted({ body: { ...schedule, eventName: "AddToCart" } });
   assert.equal(otherEvent.response.status, 400);
   assert.equal(otherEvent.calls.length, 0);
+
+  const purchase = await posted({ body: { ...schedule, eventName: "Purchase", eventId: "purchase:48213" } });
+  assert.equal(purchase.response.status, 400);
+  assert.equal(purchase.json.error, "invalid_event");
+  assert.equal(purchase.calls.length, 0);
 });
 
 test("a Meta error is swallowed and the token is not logged", async () => {
@@ -187,9 +191,9 @@ test("a Meta error is swallowed and the token is not logged", async () => {
   const original = console.error;
   console.error = (...args) => errors.push(args.join(" "));
   try {
-    const failed = await posted({ status: 500 });
+    const failed = await posted({ body: schedule, status: 500 });
     assert.deepEqual(failed.json, { ok: true, sent: false });
-    const thrown = await handleMetaCapiRequest(incoming(purchase), {
+    const thrown = await handleMetaCapiRequest(incoming(schedule), {
       now: () => NOW,
       env: { accessToken: TOKEN, testEventCode: "" },
       fetchImpl: async () => {

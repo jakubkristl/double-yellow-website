@@ -7,7 +7,7 @@ export const META_CAPI_PIXEL_ID = "802605438807678";
 export const META_CAPI_EVENTS_URL = `https://graph.facebook.com/v21.0/${META_CAPI_PIXEL_ID}/events`;
 
 /** Events this site is allowed to send. Anything else is rejected. */
-export const META_CAPI_EVENT_NAMES = ["Lead", "Schedule", "Purchase"] as const;
+export const META_CAPI_EVENT_NAMES = ["Lead", "Schedule"] as const;
 export type MetaCapiEventName = (typeof META_CAPI_EVENT_NAMES)[number];
 
 const EVENT_ID_PATTERN = /^[A-Za-z0-9_.:-]{8,128}$/;
@@ -18,11 +18,8 @@ export function createMetaEventId(): string {
   return crypto.randomUUID();
 }
 
-export function bookingMetaEventId(
-  eventName: "Schedule" | "Purchase",
-  bookingId: string,
-): string {
-  return `${eventName.toLowerCase()}:${bookingId}`;
+export function bookingMetaEventId(bookingId: string): string {
+  return `schedule:${bookingId}`;
 }
 
 /**

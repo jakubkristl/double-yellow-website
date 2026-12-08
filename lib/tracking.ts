@@ -317,29 +317,21 @@ export function trackMetaEvent(
 }
 
 /**
- * Confirmed court booking.
- * Schedule is the event this site has always sent.
- * Purchase is what BookingGood's embed already sends on this same pixel
- * (value = the amount paid, currency EUR, no event id). We send Purchase
- * too, with currency EUR and the same 1.00 value used for the Google Ads
- * booking conversion, plus a shared event id so our pixel call, the Meta
- * gateway, and this server call collapse into one. BookingGood does not
- * pass an event id, so its Purchase stays a separate event until that
- * pixel is turned off in the BookingGood facility.
+ * Confirmed court booking. Schedule is the only Meta event this site sends
+ * for it. BookingGood's embed already fires Purchase with the real court
+ * price, so this site must not send Purchase as well.
  */
 export function trackMetaBookingSchedule(bookingId: string) {
-  const params = {
-    content_name: "Court booking",
-    value: 1.0,
-    currency: "EUR",
-    order_id: bookingId,
-  };
-  trackMetaEvent("Schedule", params, {
-    eventId: bookingMetaEventId("Schedule", bookingId),
-  });
-  trackMetaEvent("Purchase", params, {
-    eventId: bookingMetaEventId("Purchase", bookingId),
-  });
+  trackMetaEvent(
+    "Schedule",
+    {
+      content_name: "Court booking",
+      value: 1.0,
+      currency: "EUR",
+      order_id: bookingId,
+    },
+    { eventId: bookingMetaEventId(bookingId) },
+  );
 }
 
 /**

@@ -111,38 +111,32 @@ test("without marketing consent a booking still completes and no server event is
   await context.close();
 });
 
-test("a consented booking sends Schedule and Purchase with the pixel's event id", async () => {
+test("a consented booking sends only Schedule, with the pixel's event id", async () => {
   const { context, page, capi } = await session({ marketing: true });
   await page.goto(`${BASE_URL}/booking?fbclid=IwAR0browser`);
   await page.waitForFunction(() => typeof window.fbq === "function");
   const frame = await embedFrame(page);
   await frame.evaluate((message) => window.send(message), bookingCreated("59001"));
   await page.waitForURL(/\/booking\/success\?booking_id=59001$/);
-  await waitForCount(page, capi, 2);
+  await waitForCount(page, capi, 1);
+  await page.waitForTimeout(300);
 
-  const names = capi.map((event) => event.eventName).sort();
-  assert.deepEqual(names, ["Purchase", "Schedule"]);
-  for (const event of capi) {
-    assert.equal(event.marketingConsent, true);
-    assert.equal(event.customData.currency, "EUR");
-    assert.equal(event.customData.value, 1);
-    assert.equal(event.customData.order_id, "59001");
-    assert.equal(event.eventSourceUrl.includes("/booking"), true);
-    assert.equal(event.fbc, `fb.1.${event.fbc.split(".")[2]}.IwAR0browser`);
-    assert.match(event.eventId, new RegExp(`^${event.eventName.toLowerCase()}:59001$`));
-  }
+  assert.deepEqual(capi.map((event) => event.eventName), ["Schedule"]);
+  const event = capi[0];
+  assert.equal(event.marketingConsent, true);
+  assert.equal(event.customData.currency, "EUR");
+  assert.equal(event.customData.value, 1);
+  assert.equal(event.customData.order_id, "59001");
+  assert.equal(event.eventSourceUrl.includes("/booking"), true);
+  assert.equal(event.fbc, `fb.1.${event.fbc.split(".")[2]}.IwAR0browser`);
+  assert.equal(event.eventId, "schedule:59001");
 
   const pixelEvents = await page.evaluate(() =>
     (window.fbq.queue || [])
       .filter((call) => call[0] === "track" && (call[1] === "Schedule" || call[1] === "Purchase"))
       .map((call) => ({ name: call[1], eventID: call[3] && call[3].eventID, currency: call[2].currency })),
   );
-  assert.equal(pixelEvents.length, 2);
-  for (const pixelEvent of pixelEvents) {
-    const serverEvent = capi.find((event) => event.eventName === pixelEvent.name);
-    assert.equal(serverEvent.eventId, pixelEvent.eventID);
-    assert.equal(pixelEvent.currency, "EUR");
-  }
+  assert.deepEqual(pixelEvents, [{ name: "Schedule", eventID: "schedule:59001", currency: "EUR" }]);
   await context.close();
 });
 
@@ -178,14 +172,14 @@ test("English booking and enquiry use the same server events", async () => {
   const frame = await embedFrame(page);
   await frame.evaluate((message) => window.send(message), bookingCreated("59003"));
   await page.waitForURL(/\/en\/booking\/success\?booking_id=59003$/);
-  await waitForCount(page, capi, 2);
-  assert.deepEqual(capi.map((event) => event.eventName).sort(), ["Purchase", "Schedule"]);
+  await waitForCount(page, capi, 1);
+  assert.deepEqual(capi.map((event) => event.eventName), ["Schedule"]);
 
   await page.goto(`${BASE_URL}/en/contact`);
   await page.waitForFunction(() => typeof window.fbq === "function");
   await page.locator('input[name="email"]').fill("en@example.com");
   await page.locator("form.lead-form button[type=submit]").click();
-  await waitForCount(page, capi, 3);
+  await waitForCount(page, capi, 2);
   const lead = capi.find((event) => event.eventName === "Lead" && event.email === "en@example.com");
   assert.ok(lead);
   assert.equal(lead.eventSourceUrl.includes("/en/contact"), true);
