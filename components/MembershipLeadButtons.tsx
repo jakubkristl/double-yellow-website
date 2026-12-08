@@ -48,7 +48,7 @@ export default function MembershipLeadButtons({
     setBusy(true);
 
     const source = `membership_${packName}`;
-    trackLeadConversion(source);
+    trackLeadConversion(source, { email: email.trim() });
 
     try {
       await fetch("/api/leads", {
