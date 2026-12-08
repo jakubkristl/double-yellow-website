@@ -38,11 +38,16 @@ NEXTJS_ENV=development
 ```
 
 ### C. Cloudflare Production Secrets
-For the live production deployment, secrets must be set in the Cloudflare Dashboard or via Wrangler:
+For the live production deployment, secrets must be set in the Cloudflare Dashboard or via Wrangler. They belong to the Worker **`double-yellow-website`** (Workers & Pages → double-yellow-website → Settings → Variables and Secrets). `wrangler deploy` keeps secrets that are already stored there. They are not GitHub Actions secrets.
+
 - `NEXT_PUBLIC_SUPABASE_URL`
 - `NEXT_PUBLIC_SUPABASE_ANON_KEY`
 - `SUPABASE_SERVICE_ROLE_KEY`
 - `ADMIN_SECRET`
+- `META_CAPI_ACCESS_TOKEN` — Meta Conversions API token. Server events are skipped when this is empty. Do not put the token in the repo or in GitHub Actions.
+- `META_CAPI_TEST_EVENT_CODE` — optional. Set only while checking Test Events in Meta Events Manager. Leave it unset on the live worker so bookings count in real results.
+
+Local `next dev` reads the same names from `.env.local`. Cloudflare preview (`npm run preview`) reads them from `.dev.vars`.
 
 ---
 

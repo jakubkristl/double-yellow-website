@@ -1,3 +1,11 @@
+import {
+  bookingMetaEventId,
+  createMetaEventId,
+  isMetaBrowserId,
+  META_CAPI_PIXEL_ID,
+  metaPixelArguments,
+} from "./meta-capi";
+
 export const GA_MEASUREMENT_ID = "G-BQWPYFTG6V";
 export const ADS_ID = "AW-17840430561";
 /** Owner's Google Tag Manager container. Loaded on every page from GoogleTracking. */
@@ -11,7 +19,7 @@ export const GTM_ID = "GTM-T7KDHVST";
  */
 export const GTM_DUPLICATE_TAG_TYPES = ["googtag", "dest_aw", "rep"] as const;
 /** Double Yellow Meta (Facebook) Pixel — Events Manager dataset. */
-export const META_PIXEL_ID = "802605438807678";
+export const META_PIXEL_ID = META_CAPI_PIXEL_ID;
 
 /**
  * Google Ads booking conversion send_to.
@@ -214,35 +222,123 @@ export function trackMetaPageView() {
   window.fbq("track", "PageView");
 }
 
+type MetaContact = {
+  email?: string;
+  phone?: string;
+};
+
+type MetaEventOptions = MetaContact & {
+  eventId?: string;
+};
+
+function readCookie(name: string): string | undefined {
+  if (typeof document === "undefined") {
+    return undefined;
+  }
+  for (const part of document.cookie.split("; ")) {
+    const eq = part.indexOf("=");
+    if (eq === -1 || part.slice(0, eq) !== name) {
+      continue;
+    }
+    const raw = part.slice(eq + 1);
+    try {
+      return decodeURIComponent(raw);
+    } catch {
+      return raw;
+    }
+  }
+  return undefined;
+}
+
+/** _fbp / _fbc cookies. If the click cookie is missing, build _fbc from fbclid. */
+export function readMetaBrowserIds(): { fbp?: string; fbc?: string } {
+  const fbp = readCookie("_fbp");
+  let fbc = readCookie("_fbc");
+  if (!fbc && typeof window !== "undefined") {
+    const fbclid = new URLSearchParams(window.location.search).get("fbclid");
+    if (fbclid && /^[\w-]{1,200}$/.test(fbclid)) {
+      fbc = `fb.1.${Date.now()}.${fbclid}`;
+    }
+  }
+  return {
+    fbp: fbp && isMetaBrowserId(fbp) ? fbp : undefined,
+    fbc: fbc && isMetaBrowserId(fbc) ? fbc : undefined,
+  };
+}
+
+function sendMetaCapiBrowserEvent(payload: {
+  eventName: string;
+  eventId: string;
+  customData?: Record<string, unknown>;
+  email?: string;
+  phone?: string;
+  fbp?: string;
+  fbc?: string;
+}) {
+  if (typeof window === "undefined" || !readStoredCookieConsent()?.marketing) {
+    return;
+  }
+  try {
+    void fetch("/api/meta/events", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      keepalive: true,
+      body: JSON.stringify({
+        ...payload,
+        eventSourceUrl: window.location.href,
+        marketingConsent: true,
+      }),
+    }).catch(() => {
+      // A failed server event must not block the booking or the enquiry.
+    });
+  } catch {
+    // Same as above: tracking never interrupts the page.
+  }
+}
+
 export function trackMetaEvent(
   eventName: string,
   params?: Record<string, unknown>,
+  options?: MetaEventOptions,
 ) {
   if (typeof window === "undefined" || !metaPixelInitialized || !window.fbq) {
     return;
   }
-  if (params) {
-    window.fbq("track", eventName, params);
-  } else {
-    window.fbq("track", eventName);
-  }
+  const eventId = options?.eventId || createMetaEventId();
+  window.fbq(...metaPixelArguments(eventName, params, eventId));
+  sendMetaCapiBrowserEvent({
+    eventName,
+    eventId,
+    customData: params,
+    email: options?.email,
+    phone: options?.phone,
+    ...readMetaBrowserIds(),
+  });
 }
 
-/** Fire Meta Schedule for a confirmed court booking (marketing consent required). */
+/**
+ * Confirmed court booking. Schedule is the only Meta event this site sends
+ * for it. BookingGood's embed already fires Purchase with the real court
+ * price, so this site must not send Purchase as well.
+ */
 export function trackMetaBookingSchedule(bookingId: string) {
-  trackMetaEvent("Schedule", {
-    content_name: "Court booking",
-    value: 1.0,
-    currency: "EUR",
-    order_id: bookingId,
-  });
+  trackMetaEvent(
+    "Schedule",
+    {
+      content_name: "Court booking",
+      value: 1.0,
+      currency: "EUR",
+      order_id: bookingId,
+    },
+    { eventId: bookingMetaEventId(bookingId) },
+  );
 }
 
 /**
  * Intro / lesson lead — Google Ads + GA4 generate_lead + Meta Lead.
  * No-ops quietly when tags are not ready or marketing consent is off.
  */
-export function trackLeadConversion(source: string) {
+export function trackLeadConversion(source: string, contact?: MetaContact) {
   if (typeof window === "undefined") {
     return;
   }
@@ -263,11 +359,15 @@ export function trackLeadConversion(source: string) {
     });
   }
 
-  trackMetaEvent("Lead", {
-    content_name: source,
-    currency: "EUR",
-    value: 1.0,
-  });
+  trackMetaEvent(
+    "Lead",
+    {
+      content_name: source,
+      currency: "EUR",
+      value: 1.0,
+    },
+    contact,
+  );
 }
 
 /** Apply Google Consent Mode + Meta Pixel based on cookie preferences. */

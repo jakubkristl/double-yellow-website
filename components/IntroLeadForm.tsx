@@ -45,7 +45,7 @@ export default function IntroLeadForm({ locale = "bg" }: IntroLeadFormProps) {
   async function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
 
-    trackLeadConversion("intro_lesson_whatsapp");
+    trackLeadConversion("intro_lesson_whatsapp", { email: email.trim() });
 
     try {
       await fetch("/api/leads", {
