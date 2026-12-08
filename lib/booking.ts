@@ -7,6 +7,7 @@ export const BOOKING_FACILITY_PATH = "/bg/embed/facility/44/72";
 export const EVENTS_FACILITY_IFRAME_SRC =
   "https://sport.bookinggood.net/embed/facility/44/717?lang=en&theme=auto";
 export const EVENTS_FACILITY_IFRAME_TITLE = "This facility schedule";
+export const EVENT_CALENDAR_ID = "event-calendar";
 export const BOOKING_FACILITY_ORIGIN = "https://sport.bookinggood.net";
 
 export type BookingFacility = "courts" | "events";
@@ -40,9 +41,18 @@ export function getBookingEmbedSrc(query: BookingQuery = {}) {
   return `${BOOKING_FACILITY_ORIGIN}${BOOKING_FACILITY_PATH}?${params.toString()}`;
 }
 
+function activitiesPath(locale: "bg" | "en") {
+  return locale === "en" ? "/en/activities" : "/activities";
+}
+
+/** Events calendar on the activities page (same page as the session list). */
 export function getEventsBookingHref(locale: "bg" | "en" = "bg") {
-  const path = locale === "en" ? "/en/booking" : "/booking";
-  return `${path}?facility=events#event-calendar`;
+  return `${activitiesPath(locale)}#${EVENT_CALENDAR_ID}`;
+}
+
+/** Scroll to the events calendar on the activities page; does not open /booking. */
+export function getEventSlotActivitiesHref() {
+  return `#${EVENT_CALENDAR_ID}`;
 }
 
 /** One Mini squash or Social squash session in the events booking (facility 717). */
