@@ -4,6 +4,7 @@ import { readFileSync } from "node:fs";
 import {
   EVENTS_FACILITY_IFRAME_SRC,
   getBookingEmbedSrc,
+  getEventSlotActivitiesHref,
   getEventSlotBookingHref,
   getEventsBookingHref,
 } from "../lib/booking.ts";
@@ -180,8 +181,9 @@ test("court booking stays the default embed and events use facility 717", () => 
     EVENTS_FACILITY_IFRAME_SRC,
     "https://sport.bookinggood.net/embed/facility/44/717?lang=en&theme=auto",
   );
-  assert.equal(getEventsBookingHref("bg"), "/booking?facility=events#event-calendar");
-  assert.equal(getEventsBookingHref("en"), "/en/booking?facility=events#event-calendar");
+  assert.equal(getEventsBookingHref("bg"), "/activities#event-calendar");
+  assert.equal(getEventsBookingHref("en"), "/en/activities#event-calendar");
+  assert.equal(getEventSlotActivitiesHref(), "#event-calendar");
 });
 
 test("a bookable session points at that slot in the events booking", () => {

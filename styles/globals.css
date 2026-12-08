@@ -2925,6 +2925,12 @@ select.learn-input option {
   }
 }
 
+.event-calendar {
+  margin: 0 0 36px;
+  width: 100%;
+  min-height: 760px;
+}
+
 /* Screen-reader-only utility */
 .sr-only {
   position: absolute;
