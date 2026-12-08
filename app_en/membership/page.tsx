@@ -44,7 +44,7 @@ const PACKS: Pack[] = [
     valueNote: "Save EUR 35 vs 12 single sessions.",
   },
   {
-    name: "Daytime Pass",
+    name: "Monthly daytime card (07:00–17:00)",
     priceEUR: 70,
     fun: "The lunchtime legend bundle. Sneak in a session, return a happier human.",
     daytime: true,
@@ -97,7 +97,7 @@ export default function MembershipPage() {
             </div>
             {p.valueNote && <div className="membership-value-note">{p.valueNote}</div>}
             <div>{p.fun}</div>
-            {p.daytime && <div className="badge">Once per day until 17:00</div>}
+            {p.daytime && <div className="badge">1 visit per day</div>}
             <MembershipLeadButtons locale="en" packName={p.name} />
           </article>
         ))}
