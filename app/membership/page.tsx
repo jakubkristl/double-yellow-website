@@ -44,7 +44,7 @@ const PACKS: Pack[] = [
     valueNote: "Спестяваш 35 EUR спрямо 12 единични посещения.",
   },
   {
-    name: "Дневен пас",
+    name: "Месечна дневна карта (07:00–17:00)",
     priceEUR: 70,
     fun: "Легендарният пакет за обедни игри. Вмъкни тренировка и се върни по-зареден.",
     daytime: true,
@@ -97,7 +97,7 @@ export default function MembershipPage() {
             </div>
             {p.valueNote && <div className="membership-value-note">{p.valueNote}</div>}
             <div>{p.fun}</div>
-            {p.daytime && <div className="badge">Веднъж дневно до 17:00</div>}
+            {p.daytime && <div className="badge">1 посещение на ден</div>}
             <MembershipLeadButtons locale="bg" packName={p.name} />
           </article>
         ))}
