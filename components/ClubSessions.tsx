@@ -1,8 +1,13 @@
-import { getEventSlotBookingHref, getEventsBookingHref } from "@/lib/booking";
+import {
+  EVENT_CALENDAR_ID,
+  getEventSlotActivitiesHref,
+  getEventSlotBookingHref,
+  getEventsBookingHref,
+} from "@/lib/booking";
 import { loadClubSessions, type ClubSession } from "@/lib/club-sessions";
 
 type Locale = "bg" | "en";
-type Mode = "browse" | "book";
+type Mode = "browse" | "book" | "activities";
 
 const copy = {
   bg: {
@@ -15,6 +20,8 @@ const copy = {
       "Свободните места не се заредиха от BookingGood. Отвори календара и провери там. Не показваме часове, които не са в календара.",
     calendar: "Отвори календара със сесиите",
     how: "Запази място отваря резервацията за тази сесия: денят, часът, цената и свободните места. Пълна сесия не може да се резервира.",
+    howActivities:
+      "Запази място превърта до календара отдолу. Потвърди мястото в BookingGood. Пълна сесия не може да се резервира.",
   },
   en: {
     title: "Mini squash and Social squash",
@@ -26,8 +33,15 @@ const copy = {
       "Places left could not be loaded from BookingGood. Open the calendar and check there. Sessions that are not on the calendar are not listed.",
     calendar: "Open the session calendar",
     how: "Book a place opens the booking for that session: the day, the time, the price, and the places left. A full session cannot be booked.",
+    howActivities:
+      "Book a place scrolls to the calendar below. Confirm your place in BookingGood. A full session cannot be booked.",
   },
 } as const;
+
+function slotBookingHref(locale: Locale, mode: Mode, slot: ClubSession) {
+  if (mode === "activities") return getEventSlotActivitiesHref();
+  return getEventSlotBookingHref(locale, slot);
+}
 
 export function sessionFacts(slot: ClubSession, locale: Locale) {
   const when = `${formatDate(slot.date, locale)}, ${formatTime(slot)}`;
@@ -86,7 +100,13 @@ export default async function ClubSessions({
 }) {
   const text = copy[locale];
   const result = await loadClubSessions();
-  const calendarHref = mode === "book" ? "#event-calendar" : getEventsBookingHref(locale);
+  const calendarHref =
+    mode === "activities"
+      ? `#${EVENT_CALENDAR_ID}`
+      : mode === "book"
+        ? `#${EVENT_CALENDAR_ID}`
+        : getEventsBookingHref(locale);
+  const howNote = mode === "activities" ? text.howActivities : text.how;
 
   return (
     <section className="club-sessions" id="club-sessions" aria-labelledby="club-sessions-title">
@@ -120,7 +140,7 @@ export default async function ClubSessions({
                 </div>
                 {slot.bookable ? (
                   <a
-                    href={getEventSlotBookingHref(locale, slot)}
+                    href={slotBookingHref(locale, mode, slot)}
                     className="btn btn-primary"
                     aria-current={current ? "page" : undefined}
                   >
@@ -142,7 +162,7 @@ export default async function ClubSessions({
           <a href={calendarHref}>{text.calendar}</a>
         </p>
       ) : (
-        <p className="club-sessions__note">{text.how}</p>
+        <p className="club-sessions__note">{howNote}</p>
       )}
     </section>
   );

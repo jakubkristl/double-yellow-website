@@ -43,7 +43,7 @@ export const CATEGORIES: Category[] = [
   {
     title: "Bags & Backpacks",
     items: [
-      { name: "Unsquashable TOUR-TEC PRO Backpack", price: 59.00, image: "/store/products/bags/Unsquashable TOUR-TEC PRO Backpack.webp" },
+      { name: "Unsquashable TOUR-TEC PRO Backpack", price: 69.00, image: "/store/products/bags/Unsquashable TOUR-TEC PRO Backpack.webp" },
       { name: "Unsquashable TOUR-TEC PRO Deluxe Racket Bag", price: 99.00, image: "/store/products/bags/Unsquashable TOUR-TEC PRO Deluxe Racket Bag.webp" },
     ],
   },

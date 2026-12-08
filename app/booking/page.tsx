@@ -118,7 +118,7 @@ export default async function BookingPage({ searchParams }: BookingPageProps) {
           </p>
         ) : (
           <p style={{ marginTop: 12 }}>
-            <a href="/booking?facility=events">Mini squash и Social squash</a>
+            <a href="/activities#event-calendar">Mini squash и Social squash</a>
           </p>
         )}
       </section>
