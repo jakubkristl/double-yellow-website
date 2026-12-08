@@ -12,6 +12,11 @@
 // adding a first-party G-BQWPYFTG6V tag at the top of <head>. The page-view
 // conversions depend on it, so local runs inject the same snippet and serve
 // the production /6ftv/ tag script.
+//
+// GTM-T7KDHVST loads on every page on its own queue (gtmDataLayer). Its
+// copies of G-BQWPYFTG6V and AW-17840430561 are blocklisted. The direct
+// gtag.js config keeps the page_path pin and the booking conversion.
+// A page view must still not send an Ads conversion.
 
 import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
@@ -126,7 +131,10 @@ async function newSession({ consent }) {
       }
       return route.continue();
     }
-    if (url.hostname === "www.googletagmanager.com" && ["/gtag/js", "/gtm.js"].includes(url.pathname)) {
+    if (
+      url.hostname === "www.googletagmanager.com" &&
+      ["/gtag/js", "/gtag/destination", "/gtm.js"].includes(url.pathname)
+    ) {
       return route.continue();
     }
     if (url.hostname === "sport.bookinggood.net") {
@@ -140,7 +148,11 @@ async function newSession({ consent }) {
   return { context, page, hits, gtagConversions, scripts };
 }
 
-const loadsGtm = (scripts) => scripts.some((src) => new URL(src).pathname === "/gtm.js");
+const gtmScripts = (scripts) =>
+  scripts.filter((src) => {
+    const url = new URL(src);
+    return url.hostname === "www.googletagmanager.com" && url.pathname === "/gtm.js";
+  });
 
 const pageViewConversions = (hits) =>
   hits.filter((h) => PAGE_VIEW_CONVERSION.test(h.en || "") || h.path.includes("/measurement/conversion"));
@@ -162,14 +174,27 @@ for (const consent of ["denied", "granted"]) {
   test(`page loads send no page-view conversions (consent ${consent})`, async () => {
     const { context, page, hits, scripts } = await newSession({ consent });
     const paths = ["/booking", "/booking/success", "/about", "/contact", "/en/booking"];
+    let html = "";
     for (const path of paths) {
       await page.goto(`${BASE_URL}${path}`);
       await settle(page);
+      html = await page.content();
     }
     await leave(page);
 
     assert.ok(scripts.some((src) => src === `${BASE_ORIGIN}${GATEWAY}`), "tag gateway script should load");
-    assert.ok(!loadsGtm(scripts), "GTM must not load: its Google tag ignores the page_path pin");
+    const gtm = gtmScripts(scripts);
+    assert.ok(gtm.length >= paths.length, "GTM-T7KDHVST should load on every full page load");
+    assert.ok(gtm.every((src) => new URL(src).searchParams.get("id") === "GTM-T7KDHVST"));
+    const consentAt = html.indexOf("ad_storage");
+    const gtmAt = html.indexOf("gtm.js?id=GTM-T7KDHVST");
+    assert.ok(consentAt !== -1 && gtmAt !== -1 && consentAt < gtmAt, "consent default is queued before gtm.js");
+    assert.ok(html.includes("l=gtmDataLayer"), "GTM keeps its own queue so it does not take over gtag.js");
+    assert.match(
+      html,
+      /gtm\.blocklist["']?\s*:\s*\[\s*["']googtag["']\s*,\s*["']dest_aw["']\s*,\s*["']rep["']\s*\]/,
+      "duplicate Google tag types stay blocklisted",
+    );
     assert.deepEqual(pageViewConversions(hits), []);
     const consentStates = new Set(hits.map((h) => h.gcs).filter(Boolean));
     assert.deepEqual([...consentStates], [consent === "granted" ? "G111" : "G100"]);
@@ -182,7 +207,7 @@ for (const consent of ["denied", "granted"]) {
 }
 
 test("in-app navigation sends no page-view conversions", async () => {
-  const { context, page, hits } = await newSession({ consent: "granted" });
+  const { context, page, hits, scripts } = await newSession({ consent: "granted" });
   await page.goto(`${BASE_URL}/`);
   await settle(page);
   for (const href of ["/about", "/contact", "/booking"]) {
@@ -196,6 +221,7 @@ test("in-app navigation sends no page-view conversions", async () => {
   await leave(page);
 
   assert.deepEqual(pageViewConversions(hits), []);
+  assert.ok(gtmScripts(scripts).some((src) => new URL(src).searchParams.get("id") === "GTM-T7KDHVST"));
   const seen = new Set(pageViewPaths(hits));
   for (const path of ["/", "/about", "/contact", "/booking"]) {
     assert.ok(seen.has(path), `Google tag should still send a page_view for ${path}`);
