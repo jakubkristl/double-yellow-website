@@ -25,7 +25,8 @@ import { chromium } from "playwright";
 const BASE_URL = process.env.BASE_URL || "http://localhost:3000";
 const BASE_ORIGIN = new URL(BASE_URL).origin;
 const GATEWAY = "/6ftv/";
-const ADS_LABEL = "Vnw5CK6LvOAbEOG7_bpC";
+const ADS_LABEL = "x2DUCNSSlfMcEOG7_bpC";
+const CLICK_TO_CALL_LABEL = "Vnw5CK6LvOAbEOG7_bpC";
 const PAGE_VIEW_CONVERSION = /^ads_conversion_/;
 const PRODUCTION_ORIGIN = "https://www.doubleyellowsquash.com";
 const GATEWAY_SNIPPET =
@@ -229,7 +230,7 @@ test("in-app navigation sends no page-view conversions", async () => {
   await context.close();
 });
 
-test("a saved BookingGood booking still sends exactly one Vnw5 conversion", async () => {
+test("a saved BookingGood booking still sends exactly one court-booking conversion", async () => {
   const { context, page, hits, gtagConversions } = await newSession({ consent: "granted" });
   await page.goto(`${BASE_URL}/booking`);
   const frame = await (async () => {
@@ -259,8 +260,9 @@ test("a saved BookingGood booking still sends exactly one Vnw5 conversion", asyn
     [{ send_to: `AW-17840430561/${ADS_LABEL}`, transaction_id: "48213" }],
   );
   const adsHits = hits.filter((h) => h.label === ADS_LABEL);
-  assert.ok(adsHits.length > 0, "Vnw5 conversion request should be sent");
-  assert.ok(adsHits.every((h) => h.oid === "48213"), "Vnw5 requests carry the booking id");
+  assert.ok(adsHits.length > 0, "court booking conversion request should be sent");
+  assert.ok(adsHits.every((h) => h.oid === "48213"), "court booking requests carry the booking id");
+  assert.equal(hits.some((h) => h.label === CLICK_TO_CALL_LABEL), false, "a booking must not use the click-to-call label");
   assert.deepEqual(pageViewConversions(hits), []);
   await context.close();
 });

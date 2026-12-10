@@ -22,16 +22,19 @@ export const GTM_DUPLICATE_TAG_TYPES = ["googtag", "dest_aw", "rep"] as const;
 export const META_PIXEL_ID = META_CAPI_PIXEL_ID;
 
 /**
- * Google Ads booking conversion send_to.
- * Must match the conversion action label in Google Ads AND BookingGood
- * facility config `gtagSendTo` (currently Vnw5… on facility 44/72).
- * Do not change without updating BookingGood admin + Ads UI together.
+ * Google Ads "Click to call" action. Fired only from tel: links.
+ * Do not use this label for a completed court booking.
  */
-export const ADS_BOOKING_CONVERSION_LABEL = "Vnw5CK6LvOAbEOG7_bpC";
-export const ADS_BOOKING_CONVERSION = `${ADS_ID}/${ADS_BOOKING_CONVERSION_LABEL}`;
+export const ADS_CLICK_TO_CALL_LABEL = "Vnw5CK6LvOAbEOG7_bpC";
+export const ADS_CLICK_TO_CALL_CONVERSION = `${ADS_ID}/${ADS_CLICK_TO_CALL_LABEL}`;
 
-/** Alternate label that existed only in undeployed main — verify in Ads before re-enabling. */
-export const ADS_BOOKING_CONVERSION_LABEL_UNDEPLOYED = "x2DUCNSS1fMcEOG7_bpC";
+/**
+ * Google Ads "Court booking confirmed" action.
+ * The ninth character is the letter l. A digit 1 in that position is a
+ * different, unused label and must not be sent.
+ */
+export const ADS_BOOKING_CONVERSION_LABEL = "x2DUCNSSlfMcEOG7_bpC";
+export const ADS_BOOKING_CONVERSION = `${ADS_ID}/${ADS_BOOKING_CONVERSION_LABEL}`;
 
 export const COOKIE_CONSENT_STORAGE_KEY = "cookieConsent";
 

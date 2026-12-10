@@ -14,7 +14,8 @@ import { chromium } from "playwright";
 const BASE_URL = process.env.BASE_URL || "http://localhost:3000";
 const BASE_ORIGIN = new URL(BASE_URL).origin;
 const BOOKING_GOOD_ORIGIN = "https://sport.bookinggood.net";
-const ADS_CONVERSION = "AW-17840430561/Vnw5CK6LvOAbEOG7_bpC";
+const ADS_CONVERSION = "AW-17840430561/x2DUCNSSlfMcEOG7_bpC";
+const CLICK_TO_CALL_CONVERSION = "AW-17840430561/Vnw5CK6LvOAbEOG7_bpC";
 const SETTLE_MS = 1200;
 
 const MOCK_WIDGET = `<!doctype html><html><body>
@@ -176,6 +177,22 @@ test("a saved BookingGood booking sends exactly one conversion with its id", asy
     ["48213", "48214"],
   );
   await context.close();
+});
+
+test("a phone link sends the click-to-call label and not the booking label", async () => {
+  for (const path of ["/contact", "/en/contact"]) {
+    const { context, page, conversions } = await newSession();
+    await page.goto(`${BASE_URL}${path}`);
+    await page.evaluate(() => {
+      document.querySelector('a[href="tel:+359896754014"]').click();
+    });
+    await page.waitForTimeout(300);
+    assert.deepEqual(
+      conversions.map(({ send_to }) => send_to),
+      [CLICK_TO_CALL_CONVERSION],
+    );
+    await context.close();
+  }
 });
 
 test("success URLs never dispatch on their own", async () => {
