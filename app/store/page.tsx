@@ -28,7 +28,7 @@ export default function StorePage() {
   };
 
   // Update this whenever you edit prices/items
-  const lastUpdated = new Date("2026-11-13");
+  const lastUpdated = new Date("2026-12-10");
   const formattedDate = lastUpdated.toLocaleDateString("bg-BG", {
     year: "numeric",
     month: "long",

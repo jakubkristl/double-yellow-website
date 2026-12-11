@@ -1,6 +1,7 @@
 import Script from "next/script";
 import {
   ADS_BOOKING_CONVERSION,
+  ADS_CLICK_TO_CALL_CONVERSION,
   ADS_ID,
   COOKIE_CONSENT_STORAGE_KEY,
   GA_MEASUREMENT_ID,
@@ -21,7 +22,8 @@ import {
  * /about or /contact into Ads conversions (Book appointment, About Us,
  * Contact Us), and those rules read page_path. GA4 reports use
  * page_location, which stays real. Booking conversions come only from
- * gtag_report_booking_complete.
+ * gtag_report_booking_complete and use the Court booking confirmed label.
+ * A click on a tel: link uses the Click to call label, not the booking one.
  *
  * The Google tag library is /gtag/destination?id=AW-17840430561.
  * /gtag/js?id=AW-17840430561 now returns a 404, so it never installs.
@@ -120,6 +122,34 @@ const consentAndTags = `
     });
     return true;
   };
+  document.addEventListener('click', function (event) {
+    var el = event.target;
+    while (el && el !== document) {
+      if (el.tagName === 'A') {
+        var href = el.getAttribute('href') || '';
+        if (href.slice(0, 4).toLowerCase() === 'tel:') {
+          var followed = false;
+          var follow = function () {
+            if (followed) return;
+            followed = true;
+            window.location.href = href;
+          };
+          gtag('event', 'conversion', {
+            send_to: '${ADS_CLICK_TO_CALL_CONVERSION}',
+            value: 1.0,
+            currency: 'EUR',
+            event_callback: follow
+          });
+          if (!event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey && event.button === 0) {
+            event.preventDefault();
+            window.setTimeout(follow, 2000);
+          }
+          return;
+        }
+      }
+      el = el.parentNode;
+    }
+  }, true);
   window.gtmDataLayer = window.gtmDataLayer || [];
   window.gtmDataLayer.push({'gtm.blocklist':${JSON.stringify([...GTM_DUPLICATE_TAG_TYPES])}});
   function gtmGtag(){window.gtmDataLayer.push(arguments);}
